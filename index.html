@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interaktiver Französisch-Dialog</title>
+<style>
+  body {
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #f0f4ff, #ffffff);
+    margin: 0;
+    padding: 20px;
+    color: #333;
+  }
+  h1 {
+    text-align: center;
+  }
+  .dialog {
+    max-width: 900px;
+    margin: auto;
+    background: white;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+  }
+  .line {
+    margin: 14px 0;
+    line-height: 1.8;
+  }
+  .speaker {
+    font-weight: bold;
+    color: #2a5bd7;
+  }
+  .word {
+    position: relative;
+    cursor: pointer;
+    padding: 2px 4px;
+    border-radius: 4px;
+    transition: background 0.2s;
+  }
+  .word:hover {
+    background: #e6ecff;
+  }
+  .translation {
+    display: none;
+    position: absolute;
+    top: 120%;
+    left: 0;
+    background: #2a5bd7;
+    color: white;
+    padding: 4px 8px;
+    border-radius: 6px;
+    white-space: nowrap;
+    font-size: 0.85em;
+    z-index: 10;
+  }
+  .word.active .translation {
+    display: block;
+  }
+  .audio-btn {
+    margin-left: 8px;
+    border: none;
+    background: #2a5bd7;
+    color: white;
+    border-radius: 6px;
+    padding: 3px 8px;
+    cursor: pointer;
+    font-size: 0.9em;
+  }
+  .audio-btn:hover {
+    background: #1f46a8;
+  }
+</style>
+</head>
+<body>
+
+<h1>📘 Interaktiver Französisch-Dialog</h1>
+<div class="dialog" id="dialog"></div>
+
+<script>
+const text = [
+  { speaker: "Abdel", sentence: "Allô?", words: [["Allô?","Hallo?"]] },
+
+  { speaker: "Idriss", sentence: "Abdel, c'est moi, Idriss. C'est la cata ! Je n'ai pas mes clés.", words: [
+    ["Abdel,","Abdel,"],["c'est","das ist"],["moi,","ich"],["Idriss.","Idriss."],["C'est","Es ist"],["la","die"],["cata","Katastrophe"],["!","!"],["Je","Ich"],["n'ai","habe"],["pas","nicht"],["mes","meine"],["clés.","Schlüssel."]
+  ]},
+
+  { speaker: "Abdel", sentence: "Idriss, encore?!... Bon, j'écoute. Où sont tes clés ?", words: [
+    ["Idriss,","Idriss,"],["encore?!...","schon wieder?!..."],["Bon,","Gut,"],["j'écoute.","ich höre zu."],["Où","Wo"],["sont","sind"],["tes","deine"],["clés","Schlüssel"],["?","?"]
+  ]},
+
+  { speaker: "Idriss", sentence: "Je ne sais pas. Regarde dans la chambre, s'il te plaît. À côté du bureau.", words: [
+    ["Je","Ich"],["ne","nicht"],["sais","weiß"],["pas.","."],["Regarde","Schau"],["dans","in"],["la","die"],["chambre,","Zimmer,"],["s'il","bitte"],["te","dir"],["plaît.","gefällt."],["À","An"],["côté","Seite"],["du","des"],["bureau.","Schreibtischs."]
+  ]},
+
+  { speaker: "Abdel", sentence: "D'accord! Mais c'est le bazar ici! Alors, à côté du bureau, il y a des BD et ta tablette.", words: [
+    ["D'accord!","Einverstanden!"],["Mais","Aber"],["c'est","es ist"],["le","der"],["bazar","Chaos"],["ici!","hier!"],["Alors,","Also,"],["à","an"],["côté","Seite"],["du","des"],["bureau,","Schreibtischs,"],["il","es"],["y","dort"],["a","gibt"],["des","einige"],["BD","Comics"],["et","und"],["ta","dein"],["tablette.","Tablet."]
+  ]},
+
+  { speaker: "Idriss", sentence: "Zut! Alors, à droite de l'armoire?", words: [
+    ["Zut!","Mist!"],["Alors,","Also,"],["à","an"],["droite","rechts"],["de","von"],["l'armoire?","dem Schrank?"]
+  ]},
+
+  { speaker: "Abdel", sentence: "Et à droite de l'armoire, il y a ton sac. Et dans ton sac, il y a un livre et ta trousse.", words: [
+    ["Et","Und"],["à","an"],["droite","rechts"],["de","von"],["l'armoire,","dem Schrank,"],["il","es"],["y","dort"],["a","gibt"],["ton","dein"],["sac.","Rucksack."],["Et","Und"],["dans","in"],["ton","deinem"],["sac,","Rucksack,"],["il","es"],["y","dort"],["a","gibt"],["un","ein"],["livre","Buch"],["et","und"],["ta","deine"],["trousse.","Federmappe."]
+  ]},
+
+  { speaker: "Idriss", sentence: "Ah! Ma trousse ! S'il te plaît, regarde à gauche de la porte.", words: [
+    ["Ah!","Ah!"],["Ma","Meine"],["trousse","Federmappe"],["!","!"],["S'il","Bitte"],["te","dir"],["plaît,","gefällt,"],["regarde","schau"],["à","an"],["gauche","links"],["de","von"],["la","der"],["porte.","Tür."]
+  ]},
+
+  { speaker: "Abdel", sentence: "D'accord... à gauche de la porte, il y a des livres.", words: [
+    ["D'accord...","Einverstanden..."],["à","an"],["gauche","links"],["de","von"],["la","der"],["porte,","Tür,"],["il","es"],["y","dort"],["a","gibt"],["des","einige"],["livres.","Bücher."]
+  ]},
+
+  { speaker: "Idriss", sentence: "Et à côté des livres ?", words: [
+    ["Et","Und"],["à","an"],["côté","Seite"],["des","der"],["livres","Bücher"],["?","?"]
+  ]},
+
+  { speaker: "Abdel", sentence: "Non... mais... sous le lit! Voilà tes clés!", words: [
+    ["Non...","Nein..."],["mais...","aber..."],["sous","unter"],["le","dem"],["lit!","Bett!"],["Voilà","Da sind"],["tes","deine"],["clés!","Schlüssel!"]
+  ]},
+
+  { speaker: "Idriss", sentence: "Ah, super! Merci!", words: [
+    ["Ah,","Ah,"],["super!","super!"],["Merci!","Danke!"]
+  ]},
+
+  { speaker: "Abdel", sentence: "J'arrive au collège dans une heure, d'accord ?", words: [
+    ["J'arrive","Ich komme"],["au","zum"],["collège","Collège"],["dans","in"],["une","einer"],["heure,","Stunde,"],["d'accord","einverstanden"],["?","?"]
+  ]},
+
+  { speaker: "Idriss", sentence: "C'est super sympa, Abdel ! À plus !", words: [
+    ["C'est","Das ist"],["super","super"],["sympa,","nett,"],["Abdel","Abdel"],["!","!"],["À","Bis"],["plus","später"],["!","!"]
+  ]}
+];
+
+const dialog = document.getElementById("dialog");
+
+function speak(text) {
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = "fr-FR";
+  speechSynthesis.cancel();
+  speechSynthesis.speak(utterance);
+}
+
+text.forEach(line => {
+  const div = document.createElement("div");
+  div.className = "line";
+
+  const speaker = document.createElement("span");
+  speaker.className = "speaker";
+  speaker.textContent = line.speaker + ": ";
+  div.appendChild(speaker);
+
+  const audioBtn = document.createElement("button");
+  audioBtn.className = "audio-btn";
+  audioBtn.textContent = "🔊";
+  audioBtn.title = "Satz anhören";
+  audioBtn.onclick = () => speak(line.sentence);
+  div.appendChild(audioBtn);
+
+  div.appendChild(document.createElement("br"));
+
+  line.words.forEach(([fr, de]) => {
+    const span = document.createElement("span");
+    span.className = "word";
+    span.textContent = fr + " ";
+
+    const translation = document.createElement("span");
+    translation.className = "translation";
+    translation.textContent = de;
+
+    span.appendChild(translation);
+    span.addEventListener("click", () => {
+      span.classList.toggle("active");
+    });
+
+    div.appendChild(span);
+  });
+
+  dialog.appendChild(div);
+});
+</script>
+
+</body>
+</html>
